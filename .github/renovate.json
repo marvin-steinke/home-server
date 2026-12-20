@@ -4,6 +4,7 @@
     "config:recommended"
   ],
   "prHourlyLimit": 10,
+  "platformAutomerge": true,
   "packageRules": [
     {
       "matchManagers": ["github-actions"],
@@ -12,6 +13,12 @@
     {
       "matchUpdateTypes": ["patch", "minor"],
       "automerge": true
+    },
+    {
+      "description": "Review local-path-provisioner manually because alpha releases can break on patches",
+      "matchDatasources": ["helm"],
+      "matchPackageNames": ["local-path-provisioner"],
+      "automerge": false
     }
   ],
   "gitAuthor": "Renovate Bot <bot@renovateapp.com>"
