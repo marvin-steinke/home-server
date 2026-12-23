@@ -161,7 +161,7 @@ app-template:
         controller:
           image:
             repository: ghcr.io/marvin-steinke/podroute-controller
-            tag: 1.0.11@sha256:8cbd63b377a1013c0804a74db3ef7d399d1090082e1ed2c39a3b11db4f5fcb62
+            tag: 1.0.12@sha256:4f6a38409e5840d0657c7209d3ea3a469545b7c77dd9941d9d022b72e77fc1ea
           args:
             - --config=/etc/podroute/controller.json
             - --listen=:8443
