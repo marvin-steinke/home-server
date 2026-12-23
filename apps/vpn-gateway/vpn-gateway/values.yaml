@@ -57,7 +57,7 @@ app-template:
         routes:
           image:
             repository: ghcr.io/marvin-steinke/podroute-gateway
-            tag: 1.0.11@sha256:889bd48a7e4d40c60f66655b41503bec9ff9a91d0f54a251da1079b11a3d4d35
+            tag: 1.0.12@sha256:d6fec684552531cb2c3653ecdffeffe61de355da107191669f0cc7a211086966
           args:
             - gateway-init
           securityContext:
@@ -117,7 +117,7 @@ app-template:
         routing:
           image:
             repository: ghcr.io/marvin-steinke/podroute-gateway
-            tag: 1.0.11@sha256:889bd48a7e4d40c60f66655b41503bec9ff9a91d0f54a251da1079b11a3d4d35
+            tag: 1.0.12@sha256:d6fec684552531cb2c3653ecdffeffe61de355da107191669f0cc7a211086966
           args:
             - gateway-sidecar
           probes:
