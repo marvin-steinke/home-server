@@ -75,7 +75,7 @@ app-template:
         gluetun:
           image:
             repository: docker.io/qmcgaw/gluetun
-            tag: v3.41.3
+            tag: v3.41.4
           env:
             VPN_SERVICE_PROVIDER: mullvad
             VPN_TYPE: wireguard
