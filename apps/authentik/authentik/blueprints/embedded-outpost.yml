@@ -34,6 +34,11 @@ entries:
       identifiers:
         name: seerr
       required: true
+  - model: authentik_blueprints.metaapplyblueprint
+    attrs:
+      identifiers:
+        name: wedding-invites
+      required: true
   - model: authentik_outposts.outpost
     identifiers:
       managed: goauthentik.io/outposts/embedded
@@ -47,3 +52,4 @@ entries:
         - !Find [authentik_providers_proxy.proxyprovider, [name, Provider for SABnzbd]]
         - !Find [authentik_providers_proxy.proxyprovider, [name, Provider for Prowlarr]]
         - !Find [authentik_providers_proxy.proxyprovider, [name, Provider for Seerr]]
+        - !Find [authentik_providers_proxy.proxyprovider, [name, Provider for Wedding RSVP]]

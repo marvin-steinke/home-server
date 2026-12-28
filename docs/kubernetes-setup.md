@@ -70,7 +70,9 @@ On an existing installation, preserve working values rather than regenerating th
 | `SABNZBD__API_KEY`, `SABNZBD__NZB_KEY` | `vpn/sabnzbd` | Stable SABnzbd API and NZB keys. |
 | `SEERR_API_KEY` | `media/seerr` | Stable Seerr API key. |
 | `KONSTANCJI_PREZENT_SECRET_PATH` | `tmp/konstancji-prezent` | Private site's route configuration; required while this application is enabled. |
-| `KONSTANCJI_PREZENT_GHCR_USERNAME`, `KONSTANCJI_PREZENT_GHCR_TOKEN` | `tmp/konstancji-prezent-ghcr` | GitHub identity and token authorized to pull the private GHCR image (`read:packages`). |
+| `KONSTANCJI_PREZENT_GHCR_USERNAME`, `KONSTANCJI_PREZENT_GHCR_TOKEN` | `tmp/konstancji-prezent-ghcr`, `wedding-invites/wedding-invites-ghcr` | Shared GitHub identity and token (`read:packages`). The identity needs Read access to each private package. |
+| `WEDDING_INVITES_DATABASE_URL` | `wedding-invites/wedding-invites-db` | PostgreSQL connection URI for the dedicated wedding-invites database and login role. |
+| `WEDDING_INVITES_CONTACT_JSON` | `wedding-invites/wedding-invites-contacts` | Optional server-only contact file; required only when the contact mount is enabled. |
 
 Use your password manager or Infisical's secure interface to transfer values;
 never commit them or print them in logs. `openssl rand -base64 48` can generate
@@ -269,3 +271,69 @@ switch to [SSO login](argocd.md#login).
 - Use [revision/preview procedures](argocd.md#revision-changes) for branch testing.
   Review Argo CD removals/replacements separately; never delete its namespace,
   CRDs, or core resources as a recovery shortcut.
+
+## Wedding invitations
+
+The [invitation chart](../apps/wedding-invites/wedding-invites/) stays disabled
+until an approved image exists. Do not copy application source, guest data, or
+the registry token into `home-server`.
+
+1. In `amandamalk0601/wedding-invites`, publish the first approved release from
+   `main`. Verify the GHCR package is **Private** and linked to that repository.
+   The package owner must grant Read to the GitHub identity behind the existing
+   Infisical pull credential. Check `kubectl get nodes -L kubernetes.io/arch` and
+   confirm the release index includes that architecture. Verify the shared
+   credential can pull the exact digest from a disposable pod using the
+   namespace's `wedding-invites-ghcr` Secret and `imagePullPolicy: Always` before
+   routing guest traffic.
+2. Provision a separate database and non-superuser owner/login on the existing
+   [PostgreSQL host](server-setup.md#3-prepare-postgresql-for-authentik). Use
+   `WEDDING_INVITES_DATABASE_URL` from Infisical. Start with an isolated rehearsal
+   database and three synthetic parties, not real data. Back up any live data
+   before migration. The chart applies Secrets first, then waits for the
+   digest-specific migration Job before rolling out the backend. Run the
+   migrations on a fresh database separately if switching databases while
+   retaining the same image digest.
+3. In the invitation chart values, set
+   `app-template.controllers.wedding-invites.containers.app.image.digest` to the
+   published digest, set the controller's `enabled` to `true`, and confirm the
+   RSVP deadline. Register the child under `namespaces` in
+   [bootstrap values](../bootstrap/values.yaml):
+
+   ```yaml
+   - name: wedding-invites
+     apps:
+       - wedding-invites
+   ```
+
+   Sync via Argo CD. Wait for `wedding-invites-db` and `wedding-invites-ghcr` to
+   become Ready, the migration Job to complete, and a fresh pod to become Ready.
+   For private contacts, set `WEDDING_INVITES_CONTACT_JSON` and enable
+   `app-template.persistence.contacts.enabled`. Restart the pod after changing
+   the contact file or database credential. When rotating the shared GHCR
+   credential, refresh **both** pull Secrets and test fresh pulls for both apps.
+4. Configure the Cloudflare Tunnel public hostname `invite.bobby-dev.de` with
+   origin `http://traefik-invite-tunnel.kube-system.svc.cluster.local:8083`.
+   Preserve the public Host header. That ClusterIP entrypoint routes only the
+   guest hostname and guest paths; it is not exposed by the Traefik load
+   balancer. Do not cache personalized routes or log request bodies/cookies.
+   In LAN DNS, point `rsvp-admin.bobby-dev.de` to the LAN Traefik address
+   (`192.168.2.117`). Do not configure a Tunnel route for it, including through
+   a wildcard fallback to the LAN origin, and do not forward WAN traffic to
+   the LAN ingress. The `websecure` router applies the LAN allowlist to both
+   dashboard routes and the outpost callback. `externalTrafficPolicy: Local`
+   preserves client addresses; verify the active Traefik pod is local to the
+   ingress node and existing routes still work. Do not trust a client-supplied
+   forwarded IP to satisfy the allowlist. Wildcard DDNS is not an access control.
+5. Before printing, test the three dummy QR codes on mobile data. Check
+   personalization, session isolation and expiration, revisions before and
+   after the deadline, QR rotation, both hotel answers, and clearing the
+   answer on RSVP decline even with overlapping requests. From outside the
+   LAN, verify the dashboard, `/api/dashboard`, and `/outpost.goauthentik.io/`
+   are unreachable, including when explicitly naming the admin hostname at
+   the public ingress. On the LAN, verify the Authentik redirect, rejection
+   of a signed-in non-admin, and dashboard access for `akadmin`. Only then
+   cut over to the production database and import the private CSV.
+
+Promote later releases by changing the digest in Git. Roll back to the
+previous digest only if it supports the already-migrated database schema.

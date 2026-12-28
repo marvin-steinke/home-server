@@ -1,0 +1,100 @@
+{{- if (index .Values "app-template" "controllers" "wedding-invites").enabled }}
+{{- range $name, $port := (dict "guest" 8000 "admin" 8001) }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: wedding-invites-{{ $name }}
+spec:
+  selector:
+    app.kubernetes.io/instance: {{ $.Release.Name }}
+    app.kubernetes.io/controller: wedding-invites
+  ports:
+    - name: http
+      port: {{ $port }}
+---
+{{- end }}
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: wedding-invites-ingress
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/instance: {{ .Release.Name }}
+      app.kubernetes.io/controller: wedding-invites
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: traefik
+      ports:
+        - port: 8000
+        - port: 8001
+---
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: wedding-invites-guest
+spec:
+  entryPoints: [invite-tunnel]
+  routes:
+    - match: >-
+        Host(`invite.bobby-dev.de`) &&
+        (Path(`/`) || Path(`/open`) || Path(`/invite`) || Path(`/api/session`) ||
+        Path(`/api/invitation`) || Path(`/api/rsvp`) || Path(`/api/hotel-room`) ||
+        PathPrefix(`/assets/`) || PathPrefix(`/licenses/`))
+      kind: Rule
+      services:
+        - name: wedding-invites-guest
+          port: 8000
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: wedding-invites-admin
+spec:
+  secretName: wedding-invites-admin-tls
+  dnsNames: [rsvp-admin.bobby-dev.de]
+  issuerRef:
+    name: letsencrypt
+    kind: ClusterIssuer
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: wedding-invites-lan
+spec:
+  ipAllowList:
+    sourceRange: [192.168.2.0/24]
+---
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: wedding-invites-admin
+spec:
+  entryPoints: [websecure]
+  tls:
+    secretName: wedding-invites-admin-tls
+  routes:
+    - match: Host(`rsvp-admin.bobby-dev.de`) && PathPrefix(`/outpost.goauthentik.io/`)
+      kind: Rule
+      middlewares:
+        - name: wedding-invites-lan
+      services:
+        - name: ak-outpost-authentik-embedded-outpost
+          namespace: authentik
+          port: 9000
+    - match: Host(`rsvp-admin.bobby-dev.de`) && (Path(`/`) || Path(`/api/dashboard`))
+      kind: Rule
+      middlewares:
+        - name: wedding-invites-lan
+        - name: forward-auth-to-authentik
+          namespace: kube-system
+      services:
+        - name: wedding-invites-admin
+          port: 8001
+{{- end }}

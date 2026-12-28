@@ -1,0 +1,60 @@
+app-template:
+  controllers:
+    wedding-invites:
+      enabled: false
+      strategy: RollingUpdate
+      pod:
+        imagePullSecrets:
+          - name: wedding-invites-ghcr
+        automountServiceAccountToken: false
+        securityContext:
+          runAsNonRoot: true
+          runAsUser: 1000
+          runAsGroup: 1000
+          fsGroup: 1000
+          seccompProfile:
+            type: RuntimeDefault
+      containers:
+        app:
+          image:
+            repository: ghcr.io/amandamalk0601/wedding-invites
+            digest: ""
+          env:
+            PUBLIC_URL: https://invite.bobby-dev.de
+            ADMIN_URL: https://rsvp-admin.bobby-dev.de
+            RSVP_DEADLINE: "2027-04-01T00:00:00+02:00"
+          envFrom:
+            - secretRef:
+                name: wedding-invites-db
+          probes:
+            liveness:
+              enabled: true
+              custom: true
+              spec:
+                httpGet:
+                  path: /healthz
+                  port: 8000
+                periodSeconds: 10
+            readiness:
+              enabled: true
+              custom: true
+              spec:
+                httpGet:
+                  path: /readyz
+                  port: 8000
+                periodSeconds: 5
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+  persistence:
+    contacts:
+      enabled: false
+      type: secret
+      name: wedding-invites-contacts
+      defaultMode: 288
+      globalMounts:
+        - path: /run/wedding-invites
+          readOnly: true

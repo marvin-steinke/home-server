@@ -59,7 +59,7 @@ Application through Argo CD.
 ## Verify Installation
 
 Check that External Secrets resolved, the workloads are ready, and the worker
-applied all eight blueprints:
+applied all nine blueprints:
 
 ```bash
 kubectl -n authentik get externalsecret,secret
@@ -75,10 +75,10 @@ curl --fail https://authentik.bobby-dev.de/application/o/argocd/.well-known/open
 ```
 
 In the Authentik admin interface, confirm the `argocd-oidc`, `radarr`, `sonarr`,
-`bazarr`, `sabnzbd`, `prowlarr`, `seerr`, and `embedded-outpost` blueprint
-instances are successful. Confirm the six proxy applications point to their
+`bazarr`, `sabnzbd`, `prowlarr`, `seerr`, `wedding-invites`, and `embedded-outpost`
+blueprint instances are successful. Confirm the seven proxy applications point to their
 providers and are assigned to the embedded outpost. Complete an Argo CD OIDC
-sign-in and test sign-in to each proxy application. For an existing
+sign-in and test sign-in to each enabled proxy application. For an existing
 installation, compare application/provider identities with the pre-sync state;
 blueprints match applications by slug and providers by name to adopt them rather
 than create duplicates.
@@ -90,8 +90,9 @@ The chart stores source blueprints under
 `authentik-blueprints` ConfigMap. The `argocd-oidc` blueprint manages Argo CD's
 OIDC provider, application, and access policy. Each media application has its
 own blueprint (`radarr`, `sonarr`, `bazarr`, `sabnzbd`, `prowlarr`, or `seerr`)
-for its proxy provider, application, and `akadmin` binding. The
-`embedded-outpost` blueprint applies all six media blueprints before assigning
+for its proxy provider, application, and `akadmin` binding. `wedding-invites`
+uses the same pattern for its LAN-only organizer dashboard. The
+`embedded-outpost` blueprint applies all seven proxy blueprints before assigning
 their providers to the embedded outpost.
 
 ### Application Icons

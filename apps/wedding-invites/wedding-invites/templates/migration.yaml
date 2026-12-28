@@ -1,0 +1,33 @@
+{{- $controller := index .Values "app-template" "controllers" "wedding-invites" }}
+{{- if $controller.enabled }}
+{{- $image := $controller.containers.app.image }}
+{{- if not (regexMatch "^sha256:[a-f0-9]{64}$" $image.digest) }}
+{{- fail "wedding-invites must be pinned to a published sha256 digest" }}
+{{- end }}
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: wedding-invites-migrate-{{ trimPrefix "sha256:" $image.digest | trunc 16 }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  backoffLimit: 2
+  activeDeadlineSeconds: 900
+  template:
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      imagePullSecrets:
+        - name: wedding-invites-ghcr
+      securityContext:
+        {{- toYaml $controller.pod.securityContext | nindent 8 }}
+      containers:
+        - name: migrate
+          image: "{{ $image.repository }}@{{ $image.digest }}"
+          command: ["node", "backend/db/migrate.js"]
+          envFrom:
+            - secretRef:
+                name: wedding-invites-db
+          securityContext:
+            {{- toYaml $controller.containers.app.securityContext | nindent 12 }}
+{{- end }}
