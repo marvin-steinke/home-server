@@ -2,7 +2,7 @@ server: https://kubernetes.default.svc
 project: default
 source:
   repoURL: https://github.com/marvin-steinke/home-server
-  targetRevision: main
+  targetRevision: feat/wedding-invites
 
 applicationOverrides:
   argocd:
@@ -69,3 +69,6 @@ namespaces:
   - name: tmp
     apps:
       - konstancji-prezent
+  - name: wedding-invites
+    apps:
+      - wedding-invites

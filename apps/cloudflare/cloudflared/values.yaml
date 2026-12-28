@@ -9,7 +9,7 @@ app-template:
           envFrom:
             - secretRef:
                 name: cloudflared
-          command: ["cloudflared", "tunnel", "--no-autoupdate", "--loglevel", "info", "--metrics", "0.0.0.0:2000", "run"]
+          command: ["cloudflared", "tunnel", "--no-autoupdate", "--loglevel", "debug", "--metrics", "0.0.0.0:2000", "run"]
           probes:
             liveness:
               enabled: true

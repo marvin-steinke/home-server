@@ -274,9 +274,9 @@ switch to [SSO login](argocd.md#login).
 
 ## Wedding invitations
 
-The [invitation chart](../apps/wedding-invites/wedding-invites/) stays disabled
-until an approved image exists. Do not copy application source, guest data, or
-the registry token into `home-server`.
+Enable the [invitation chart](../apps/wedding-invites/wedding-invites/) only
+with an approved image. Do not copy application source, guest data, or the
+registry token into `home-server`.
 
 1. In `amandamalk0601/wedding-invites`, publish the first approved release from
    `main`. Verify the GHCR package is **Private** and linked to that repository.
@@ -312,28 +312,23 @@ the registry token into `home-server`.
    `app-template.persistence.contacts.enabled`. Restart the pod after changing
    the contact file or database credential. When rotating the shared GHCR
    credential, refresh **both** pull Secrets and test fresh pulls for both apps.
-4. Configure the Cloudflare Tunnel public hostname `invite.bobby-dev.de` with
-   origin `http://traefik-invite-tunnel.kube-system.svc.cluster.local:8083`.
-   Preserve the public Host header. That ClusterIP entrypoint routes only the
-   guest hostname and guest paths; it is not exposed by the Traefik load
-   balancer. Do not cache personalized routes or log request bodies/cookies.
-   In LAN DNS, point `rsvp-admin.bobby-dev.de` to the LAN Traefik address
-   (`192.168.2.117`). Do not configure a Tunnel route for it, including through
-   a wildcard fallback to the LAN origin, and do not forward WAN traffic to
-   the LAN ingress. The `websecure` router applies the LAN allowlist to both
-   dashboard routes and the outpost callback. `externalTrafficPolicy: Local`
-   preserves client addresses; verify the active Traefik pod is local to the
-   ingress node and existing routes still work. Do not trust a client-supplied
-   forwarded IP to satisfy the allowlist. Wildcard DDNS is not an access control.
+4. Point public DNS for `invite.bobby-dev.de` and `rsvp-admin.bobby-dev.de` at
+   the existing public Traefik HTTPS ingress. Each hostname uses `websecure`
+   and has its own DNS-01 certificate. No tunnel is needed for either
+   hostname; remove any invitation tunnel route already configured. Do not
+   cache personalized routes or log request bodies/cookies. The dashboard and
+   its API require Authentik, with the application bound only to `akadmin`.
+   Only the outpost's own callback paths are routed to Authentik without the
+   dashboard middleware. The dashboard middleware uses the verified
+   Authentik identity and does not trust incoming forwarded headers.
 5. Before printing, test the three dummy QR codes on mobile data. Check
    personalization, session isolation and expiration, revisions before and
    after the deadline, QR rotation, both hotel answers, and clearing the
    answer on RSVP decline even with overlapping requests. From outside the
-   LAN, verify the dashboard, `/api/dashboard`, and `/outpost.goauthentik.io/`
-   are unreachable, including when explicitly naming the admin hostname at
-   the public ingress. On the LAN, verify the Authentik redirect, rejection
-   of a signed-in non-admin, and dashboard access for `akadmin`. Only then
-   cut over to the production database and import the private CSV.
+   LAN, verify that both the dashboard and `/api/dashboard` require an
+   Authentik login, a signed-in non-admin is denied, and `akadmin` can view
+   the dashboard. Only then cut over to the production database and import
+   the private CSV.
 
 Promote later releases by changing the digest in Git. Roll back to the
 previous digest only if it supports the already-migrated database schema.

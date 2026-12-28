@@ -40,7 +40,9 @@ kind: IngressRoute
 metadata:
   name: wedding-invites-guest
 spec:
-  entryPoints: [invite-tunnel]
+  entryPoints: [websecure]
+  tls:
+    secretName: wedding-invites-guest-tls
   routes:
     - match: >-
         Host(`invite.bobby-dev.de`) &&
@@ -51,6 +53,17 @@ spec:
       services:
         - name: wedding-invites-guest
           port: 8000
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: wedding-invites-guest
+spec:
+  secretName: wedding-invites-guest-tls
+  dnsNames: [invite.bobby-dev.de]
+  issuerRef:
+    name: letsencrypt
+    kind: ClusterIssuer
 ---
 apiVersion: cert-manager.io/v1
 kind: Certificate
@@ -66,10 +79,13 @@ spec:
 apiVersion: traefik.io/v1alpha1
 kind: Middleware
 metadata:
-  name: wedding-invites-lan
+  name: wedding-invites-admin-auth
 spec:
-  ipAllowList:
-    sourceRange: [192.168.2.0/24]
+  forwardAuth:
+    address: http://ak-outpost-authentik-embedded-outpost.authentik.svc.cluster.local:9000/outpost.goauthentik.io/auth/traefik
+    trustForwardHeader: false
+    authResponseHeaders:
+      - X-authentik-username
 ---
 apiVersion: traefik.io/v1alpha1
 kind: IngressRoute
@@ -82,8 +98,6 @@ spec:
   routes:
     - match: Host(`rsvp-admin.bobby-dev.de`) && PathPrefix(`/outpost.goauthentik.io/`)
       kind: Rule
-      middlewares:
-        - name: wedding-invites-lan
       services:
         - name: ak-outpost-authentik-embedded-outpost
           namespace: authentik
@@ -91,9 +105,7 @@ spec:
     - match: Host(`rsvp-admin.bobby-dev.de`) && (Path(`/`) || Path(`/api/dashboard`))
       kind: Rule
       middlewares:
-        - name: wedding-invites-lan
-        - name: forward-auth-to-authentik
-          namespace: kube-system
+        - name: wedding-invites-admin-auth
       services:
         - name: wedding-invites-admin
           port: 8001

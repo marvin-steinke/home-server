@@ -1,7 +1,7 @@
 app-template:
   controllers:
     wedding-invites:
-      enabled: false
+      enabled: true
       strategy: RollingUpdate
       pod:
         imagePullSecrets:

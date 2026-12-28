@@ -91,7 +91,7 @@ The chart stores source blueprints under
 OIDC provider, application, and access policy. Each media application has its
 own blueprint (`radarr`, `sonarr`, `bazarr`, `sabnzbd`, `prowlarr`, or `seerr`)
 for its proxy provider, application, and `akadmin` binding. `wedding-invites`
-uses the same pattern for its LAN-only organizer dashboard. The
+uses the same `akadmin` binding for its public organizer dashboard. The
 `embedded-outpost` blueprint applies all seven proxy blueprints before assigning
 their providers to the embedded outpost.
 

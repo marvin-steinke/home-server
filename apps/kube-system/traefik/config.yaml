@@ -5,18 +5,6 @@ metadata:
   namespace: kube-system
 spec:
   valuesContent: |-
-    service:
-      spec:
-        externalTrafficPolicy: Local
-    ports:
-      web:
-        asDefault: true
-      websecure:
-        asDefault: true
-      invite-tunnel:
-        port: 8083
-        expose:
-          default: false
     providers:
       kubernetesCRD:
         allowCrossNamespace: true
