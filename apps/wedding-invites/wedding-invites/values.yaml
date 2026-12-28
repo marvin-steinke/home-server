@@ -18,7 +18,7 @@ app-template:
         app:
           image:
             repository: ghcr.io/amandamalk0601/wedding-invites
-            digest: ""
+            digest: sha256:9b0e06322b5faf634d9919f638ef40fbcf81ae09ad65fb42c9128f7cc75a6cd5
           env:
             PUBLIC_URL: https://invite.bobby-dev.de
             ADMIN_URL: https://rsvp-admin.bobby-dev.de
